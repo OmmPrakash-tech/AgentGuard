@@ -1,0 +1,23 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Python environments
+.venv/
+venv/
+**/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment secrets
+.env
+.env.*
+
+# Temporary files
+*.backup
+check_db.py
+migrate_test_db.py
