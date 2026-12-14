@@ -67,6 +67,7 @@ def test_execution_reservation_consumes_approval(
         db_session,
         approval.id,
         "execution-key-001",
+        "dummy",
     )
 
     db_session.flush()
@@ -86,6 +87,7 @@ def test_execution_reservation_consumes_approval(
     assert execution.action_request_id == action.id
     assert execution.payload_hash == approval.payload_hash
     assert execution.idempotency_key == "execution-key-001"
+    assert execution.provider_name == "dummy"
 
     events = db_session.scalars(
         select(AuditEvent).where(
@@ -112,17 +114,26 @@ def test_same_idempotency_key_returns_existing_execution(
         db_session,
         approval.id,
         "execution-key-002",
+        "dummy",
     )
 
     second_result = reserve_execution(
         db_session,
         approval.id,
         "execution-key-002",
+        "other-provider",
     )
 
     assert first_result["execution_id"] == second_result["execution_id"]
     assert first_result["reused"] is False
     assert second_result["reused"] is True
+
+    execution = db_session.get(
+        Execution,
+        second_result["execution_id"],
+    )
+    assert execution is not None
+    assert execution.provider_name == "dummy"
 
     executions = db_session.scalars(
         select(Execution).where(
@@ -146,6 +157,7 @@ def test_different_idempotency_key_cannot_reserve_same_action(
         db_session,
         approval.id,
         "execution-key-003",
+        "dummy",
     )
 
     with pytest.raises(ExecutionConflictError):
@@ -153,6 +165,7 @@ def test_different_idempotency_key_cannot_reserve_same_action(
             db_session,
             approval.id,
             "different-execution-key",
+            "dummy",
         )
 
     assert action.status == "execution_pending"
@@ -177,6 +190,7 @@ def test_expired_approval_cannot_be_reserved(
         db_session,
         approval.id,
         "execution-key-004",
+        "dummy",
     )
 
     assert result["status"] == "expired"
@@ -213,6 +227,7 @@ def test_modified_payload_invalidates_execution_authorization(
         db_session,
         approval.id,
         "execution-key-005",
+        "dummy",
     )
 
     assert result["status"] == "invalidated"
@@ -248,6 +263,7 @@ def test_database_rollback_restores_unconsumed_approval(
         db_session,
         approval_id,
         "execution-key-006",
+        "dummy",
     )
 
     # Simulate a failed execution-reservation transaction.

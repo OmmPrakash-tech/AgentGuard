@@ -43,6 +43,11 @@ class Execution(Base):
         unique=True,
     )
 
+    provider_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
     status: Mapped[str] = mapped_column(
         String(30),
         default=ExecutionStatus.PENDING.value,

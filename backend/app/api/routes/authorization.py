@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 
+from backend.app.core.config import settings
 from backend.app.core.security import get_authenticated_approver
 from backend.app.database.connection import get_db
 from backend.app.models.action_request import ActionRequest
@@ -209,10 +210,26 @@ def create_execution_reservation(
     db: Session = Depends(get_db),
 ):
     try:
+        action = db.scalar(
+            select(ActionRequest)
+            .join(
+                Approval,
+                ActionRequest.id == Approval.action_request_id,
+            )
+            .where(Approval.id == approval_id)
+        )
+        if action is None:
+            raise ExecutionNotFoundError("Approval not found")
+
+        provider_name = settings.provider_by_action_type.get(
+            action.action_type
+        )
+
         result = reserve_execution(
             db=db,
             approval_id=approval_id,
             idempotency_key=idempotency_key,
+            provider_name=provider_name,
             executor_id=executor_id,
         )
 

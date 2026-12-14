@@ -36,6 +36,7 @@ def create_running_execution(db_session, registered_agent):
         status=ExecutionStatus.RUNNING.value,
         attempt_count=1,
         claimed_by="worker-1",
+        lease_expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
 
     db_session.add(execution)
@@ -59,6 +60,7 @@ def test_retryable_failure_schedules_retry(
         failure_type=FailureType.RETRYABLE,
         error_message="Temporary provider error",
         retry_delay_seconds=60,
+        expected_attempt_count=1,
     )
 
     assert failed.status == ExecutionStatus.RETRY_WAIT.value
@@ -86,6 +88,7 @@ def test_permanent_failure_marks_execution_failed(
         worker_id="worker-1",
         failure_type=FailureType.PERMANENT,
         error_message="Invalid recipient",
+        expected_attempt_count=1,
     )
 
     assert failed.status == ExecutionStatus.FAILED.value
@@ -108,6 +111,7 @@ def test_uncertain_failure_marks_unknown_outcome(
         worker_id="worker-1",
         failure_type=FailureType.UNCERTAIN,
         error_message="Provider response was lost",
+        expected_attempt_count=1,
     )
 
     assert failed.status == ExecutionStatus.UNKNOWN_OUTCOME.value
@@ -131,6 +135,7 @@ def test_wrong_worker_cannot_report_failure(
             worker_id="worker-2",
             failure_type=FailureType.PERMANENT,
             error_message="Worker does not own execution",
+            expected_attempt_count=1,
         )
 
 
@@ -150,6 +155,7 @@ def test_non_running_execution_cannot_be_failed(
             worker_id="worker-1",
             failure_type=FailureType.PERMANENT,
             error_message="Execution is no longer running",
+            expected_attempt_count=1,
         )
 
 
@@ -167,4 +173,5 @@ def test_empty_error_message_is_rejected(
             worker_id="worker-1",
             failure_type=FailureType.PERMANENT,
             error_message=" ",
+            expected_attempt_count=1,
         )

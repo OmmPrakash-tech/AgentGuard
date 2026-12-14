@@ -116,6 +116,7 @@ def reserve_execution(
     db: Session,
     approval_id: UUID,
     idempotency_key: str,
+    provider_name: str | None = None,
     executor_id: str = "trusted-execution-service",
 ) -> dict:
     """
@@ -160,6 +161,14 @@ def reserve_execution(
         raise ExecutionConflictError(
             "This action already has an execution reservation"
         )
+
+    if (
+        not provider_name
+        or provider_name != provider_name.strip()
+        or provider_name != provider_name.lower()
+        or len(provider_name) > 100
+    ):
+        raise ExecutionStateError("Invalid provider name")
 
     # Fail closed if the approval was consumed without a record.
     if approval.consumed_at is not None:
@@ -271,6 +280,7 @@ def reserve_execution(
         action_request_id=action.id,
         payload_hash=current_hash,
         idempotency_key=idempotency_key,
+        provider_name=provider_name,
         status="pending",
     )
 

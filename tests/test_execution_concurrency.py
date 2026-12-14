@@ -119,6 +119,7 @@ def attempt_reservation(approval_id, idempotency_key, barrier):
                 db=db,
                 approval_id=approval_id,
                 idempotency_key=idempotency_key,
+                provider_name="dummy",
             )
 
             db.commit()

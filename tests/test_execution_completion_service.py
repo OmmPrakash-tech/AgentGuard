@@ -1,5 +1,6 @@
 
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -33,6 +34,7 @@ def create_running_execution(db_session, registered_agent):
         status=ExecutionStatus.RUNNING.value,
         attempt_count=1,
         claimed_by="worker-1",
+        lease_expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
 
     db_session.add(execution)
@@ -54,6 +56,7 @@ def test_running_execution_can_be_completed(
         worker_id="worker-1",
         result_summary="Email sent successfully",
         provider_reference="provider-123",
+        expected_attempt_count=1,
     )
 
     assert completed.status == ExecutionStatus.SUCCEEDED.value
@@ -77,6 +80,7 @@ def test_wrong_worker_cannot_complete_execution(
             db=db_session,
             execution_id=execution.id,
             worker_id="worker-2",
+            expected_attempt_count=1,
         )
 
 
@@ -95,6 +99,7 @@ def test_non_running_execution_cannot_be_completed(
             db=db_session,
             execution_id=execution.id,
             worker_id="worker-1",
+            expected_attempt_count=1,
         )
 
 
@@ -104,6 +109,7 @@ def test_missing_execution_cannot_be_completed(db_session):
             db=db_session,
             execution_id=uuid.uuid4(),
             worker_id="worker-1",
+            expected_attempt_count=1,
         )
 
 
@@ -119,4 +125,5 @@ def test_empty_worker_id_is_rejected(
             db=db_session,
             execution_id=execution.id,
             worker_id=" ",
+            expected_attempt_count=1,
         )

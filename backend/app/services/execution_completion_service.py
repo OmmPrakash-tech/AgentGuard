@@ -19,6 +19,8 @@ def complete_execution(
     worker_id: str,
     result_summary: str | None = None,
     provider_reference: str | None = None,
+    *,
+    expected_attempt_count: int,
 ) -> Execution:
     """
     Mark a running execution as successfully completed.
@@ -50,6 +52,19 @@ def complete_execution(
         )
 
     now = datetime.now(timezone.utc)
+
+    if execution.attempt_count != expected_attempt_count:
+        raise ExecutionCompletionError(
+            "Worker claim is stale"
+        )
+
+    if (
+        execution.lease_expires_at is None
+        or execution.lease_expires_at <= now
+    ):
+        raise ExecutionCompletionError(
+            "Worker lease has expired"
+        )
 
     execution.status = ExecutionStatus.SUCCEEDED.value
     execution.result_summary = result_summary

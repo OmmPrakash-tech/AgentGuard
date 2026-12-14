@@ -23,6 +23,8 @@ def fail_execution(
     failure_type: FailureType,
     error_message: str,
     retry_delay_seconds: int = 60,
+    *,
+    expected_attempt_count: int,
 ) -> Execution:
     """
     Record an execution failure.
@@ -70,6 +72,19 @@ def fail_execution(
         )
 
     now = datetime.now(timezone.utc)
+
+    if execution.attempt_count != expected_attempt_count:
+        raise ExecutionFailureError(
+            "Worker claim is stale"
+        )
+
+    if (
+        execution.lease_expires_at is None
+        or execution.lease_expires_at <= now
+    ):
+        raise ExecutionFailureError(
+            "Worker lease has expired"
+        )
 
     execution.failure_type = failure_type.value
     execution.error_message = error_message

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     execution_api_key: str | None = None
     approver_api_key: str | None = None
     approver_identity: str = "local-admin"
+    provider_by_action_type: dict[str, str] = {}
 
     model_config = SettingsConfigDict(
         env_file=".env",
